@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Drive Permission Viewer{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h3>Scan Folders</h3>
+        <form action="{{ url_for('scan') }}" method="post" class="card shadow-sm p-3">
+            <div class="mb-3">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="scan_mode" id="scanAll"
+                           value="all" checked onchange="document.getElementById('folderIdInput').disabled = true">
+                    <label class="form-check-label" for="scanAll">Scan all folders in My Drive</label>
+                </div>
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="radio" name="scan_mode" id="scanSpecific"
+                           value="specific" onchange="document.getElementById('folderIdInput').disabled = false">
+                    <label class="form-check-label" for="scanSpecific">Scan a specific folder</label>
+                </div>
+            </div>
+            <div class="mb-3">
+                <input type="text" class="form-control" id="folderIdInput" name="folder_id"
+                       placeholder="Enter Google Drive folder ID" disabled>
+                <div class="form-text">
+                    Find the folder ID in the URL when you open the folder in Google Drive
+                    (e.g., https://drive.google.com/drive/folders/<strong>FOLDER_ID_HERE</strong>)
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Start Scan</button>
+        </form>
+    </div>
+
+    {% if results %}
+    <div class="col-md-4">
+        <h3>Summary</h3>
+        <div class="card shadow-sm p-3">
+            <p><strong>Total folders:</strong> {{ results|length }}</p>
+            {% set ns = namespace(private=0, shared=0, public=0, denied=0) %}
+            {% for r in results %}
+                {% if r.sharing_summary == "Private (owner only)" %}
+                    {% set ns.private = ns.private + 1 %}
+                {% elif r.sharing_summary == "Anyone with the link" %}
+                    {% set ns.public = ns.public + 1 %}
+                {% elif r.sharing_summary == "Access denied" %}
+                    {% set ns.denied = ns.denied + 1 %}
+                {% else %}
+                    {% set ns.shared = ns.shared + 1 %}
+                {% endif %}
+            {% endfor %}
+            <p><span class="badge bg-success">Private</span> {{ ns.private }}</p>
+            <p><span class="badge bg-warning text-dark">Shared</span> {{ ns.shared }}</p>
+            <p><span class="badge bg-danger">Public</span> {{ ns.public }}</p>
+            {% if ns.denied > 0 %}
+            <p><span class="badge bg-secondary">Access denied</span> {{ ns.denied }}</p>
+            {% endif %}
+            <a href="{{ url_for('export_csv') }}" class="btn btn-outline-success btn-sm mt-2">Download CSV</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% if results %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3>Results</h3>
+            <input type="text" id="tableSearch" class="form-control w-25" placeholder="Filter results...">
+        </div>
+        <div class="table-responsive">
+            <table class="table table-striped table-hover" id="resultsTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Folder Path</th>
+                        <th>Sharing Status</th>
+                        <th>Shared With</th>
+                        <th>Permissions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for folder in results %}
+                    <tr>
+                        <td>{{ folder.folder_path }}</td>
+                        <td>
+                            {% if folder.sharing_summary == "Private (owner only)" %}
+                                <span class="badge bg-success">{{ folder.sharing_summary }}</span>
+                            {% elif folder.sharing_summary == "Anyone with the link" %}
+                                <span class="badge bg-danger">{{ folder.sharing_summary }}</span>
+                            {% elif folder.sharing_summary == "Access denied" %}
+                                <span class="badge bg-secondary">{{ folder.sharing_summary }}</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">{{ folder.sharing_summary }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% for p in folder.permissions if p.role != "owner" %}
+                                <span class="shared-user">
+                                    {{ p.display_name or p.email_address or p.domain or p.permission_type }}
+                                </span>
+                                {% if not loop.last %}<br>{% endif %}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% for p in folder.permissions if p.role != "owner" %}
+                                <span class="badge role-{{ p.role }}">{{ p.role }}</span>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

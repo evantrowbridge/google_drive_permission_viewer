@@ -1,0 +1,28 @@
+.shared-user {
+    font-size: 0.9rem;
+}
+
+.role-reader {
+    background-color: #198754;
+}
+
+.role-commenter {
+    background-color: #0d6efd;
+}
+
+.role-writer {
+    background-color: #fd7e14;
+}
+
+.role-organizer,
+.role-fileOrganizer {
+    background-color: #dc3545;
+}
+
+#resultsTable th {
+    cursor: default;
+}
+
+.card {
+    border-radius: 0.5rem;
+}
